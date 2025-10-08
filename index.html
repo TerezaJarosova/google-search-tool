@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <!-- Zajištění responsivity -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vyhledávání</title>
+    <link rel="shortcut icon" href="magnifyingGlass.ico"/>
+
+    <!-- Načtení asynchronního Google Custom Search Engine (CSE) widgetu pro vyhledávání -->
+    <script async src="https://cse.google.com/cse.js?cx=00dcb0bce4dd34b94"></script>
+
+    <style>
+        /* Styl celé stránky */
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 50px;
+            background-color: #f9f9f9;
+        }
+
+        /* Zarovnání nadpisu a vyhledávacího widgetu na střed */
+        h1, .gsc-control-cse {
+            text-align: center;
+            color: #4d90fe;
+            max-width: 600px !important;
+            margin: 20px auto !important;
+        }
+
+        /* Zarovnání výsledků nalevo */
+        .gsc-resultsbox-visible {
+            text-align: left;
+        }
+
+        /* Styl tlačítka "Uložit výsledky" */
+        #saveButton {
+            display: inline-block;
+            margin: 10px 0;
+            padding: 10px 20px;
+            background-color: #4d90fe;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        #saveButton:hover {
+            background-color: #357ae8;
+        }
+    </style>
+</head>
+<body>
+    <h1>Vyhledávání pomocí Google</h1>
+
+    <!-- Vyhledávací pole CSE -->
+    <div class="gcse-search"></div>
+
+    <script>
+        /**
+         * Pozorování změn v DOM a čekání na zobrazení výsledků,
+         * aby bylo možné přidat tlačítko "Uložit výsledky".
+         */
+        function observeAndWaitForElement(selector, callback) {
+            const observer = new MutationObserver(() => {
+                const el = document.querySelector(selector);
+                if (el) {
+                    callback();
+                    observer.disconnect();
+                }
+            });
+
+            observer.observe(document.body, { childList: true, subtree: true });
+
+            // Okamžitá kontrola, pokud element existuje
+            if (document.querySelector(selector)) {
+                callback();
+                observer.disconnect();
+            }
+        }
+
+        // Zavolání funkce po zobrazení výsledků
+        observeAndWaitForElement('.gsc-resultsbox-visible', addSaveButton);
+
+        /**
+         * Přidání tlačítka "Uložit výsledky", když jsou výsledky viditelné
+         */
+        function addSaveButton() {
+            const resultsDiv = document.querySelector('.gsc-resultsbox-visible');
+            if (resultsDiv && !document.getElementById('saveButton')) {
+                const saveButton = document.createElement('button');
+                saveButton.id = 'saveButton';
+                saveButton.textContent = 'Uložit výsledky';
+                saveButton.addEventListener('click', saveSearchResults);
+                resultsDiv.insertBefore(saveButton, resultsDiv.firstChild);
+            }
+        }
+
+        /**
+         * Uložení výsledků ve formátu JSON
+         */
+        function saveSearchResults() {
+            const searchResults = document.querySelector('.gsc-results');
+            if (!searchResults) return;
+
+            const results = searchResults.querySelectorAll('.gsc-result');
+            const jsonResults = [];
+
+            results.forEach(result => {
+                const titleElement = result.querySelector('.gs-title');
+                const title = titleElement ? titleElement.textContent : '';
+                const link = titleElement?.querySelector('a.gs-title')?.href || '';
+                const snippet = result.querySelector('.gs-snippet')?.textContent || '';
+
+                jsonResults.push({
+                    title,
+                    link,
+                    snippet
+                });
+            });
+
+            if (jsonResults.length === 0) {
+                alert("Žádné výsledky k uložení.");
+                return;
+            }
+
+            const jsonString = JSON.stringify(jsonResults, null, 2);
+            const blob = new Blob([jsonString], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'search_results.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>
